@@ -157,18 +157,17 @@ async def run_sync(args) -> int:
     print(f"Проверено файлов: {len(files)}; скачано новых/обновлённых: {changed}.")
     # Импортируем и при отсутствии новых файлов: это также восстанавливает базу,
     # если файлы уже скачаны, а SQLite была удалена или импорт прервался.
-    if True:
-        command = [
-            sys.executable,
-            str(Path(__file__).with_name("import_schedule.py")),
-            str(output_dir),
-            "--db",
-            args.db,
-        ]
-        result = await asyncio.create_subprocess_exec(*command)
-        code = await result.wait()
-        if code:
-            raise RuntimeError(f"Импорт Excel завершился с кодом {code}.")
+    command = [
+        sys.executable,
+        str(Path(__file__).with_name("import_schedule.py")),
+        str(output_dir),
+        "--db",
+        args.db,
+    ]
+    result = await asyncio.create_subprocess_exec(*command)
+    code = await result.wait()
+    if code:
+        raise RuntimeError(f"Импорт Excel завершился с кодом {code}.")
     return changed
 
 
