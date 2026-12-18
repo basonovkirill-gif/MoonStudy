@@ -103,7 +103,7 @@ def parse_workbook(path: Path):
                 # Аудитория располагается в колонке «Ауд.» блока.
                 # Если у второй подгруппы отдельная аудитория, она может
                 # находиться в следующей колонке.
-                room_col = base_col + (3 if subgroup == 1 else 4)
+                room_col = base_col + 3
                 room = clean(worksheet.cell(row, room_col).value)
 
                 if subject:
