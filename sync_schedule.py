@@ -28,7 +28,7 @@ async def discover_public_url(session: aiohttp.ClientSession, configured: str | 
             response.raise_for_status()
             html = await response.text()
         links = re.findall(
-            r'https?://(?:disk\.yandex\.(?:ru|com)|yadi\.sk)/[^\\s"<>]+',
+            r'https?://(?:disk\.yandex\.(?:ru|com)|yadi\.sk)/[^\s"<>]+',
             html,
             flags=re.IGNORECASE,
         )
@@ -168,7 +168,7 @@ async def run_sync(args) -> int:
 
 def main():
     parser = argparse.ArgumentParser(description="Синхронизация расписания MoonStudy")
-    parser.add_argument("--public-url", default=os.getenv("SCHEDULE_PUBLIC_URL") or DEFAULT_PUBLIC_URL)
+    parser.add_argument("--public-url", default=os.getenv("SCHEDULE_PUBLIC_URL"))
     parser.add_argument("--output", default=os.getenv("SCHEDULE_DIR", "schedule_files"))
     parser.add_argument("--db", default=os.getenv("DB_PATH", "moonstudy.db"))
     args = parser.parse_args()
