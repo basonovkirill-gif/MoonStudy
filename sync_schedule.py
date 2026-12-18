@@ -57,11 +57,15 @@ async def list_folder(session: aiohttp.ClientSession, public_url: str, folder_pa
     data = await get_json(session, API, params)
     embedded = data.get("_embedded") or {}
     items = list(embedded.get("items") or [])
-    while embedded.get("next") is not None:
-        params["offset"] = embedded["next"]
+    total = int(embedded.get("total") or len(items))
+    while len(items) < total:
+        params["offset"] = len(items)
         data = await get_json(session, API, params)
         embedded = data.get("_embedded") or {}
-        items.extend(embedded.get("items") or [])
+        page = embedded.get("items") or []
+        if not page:
+            break
+        items.extend(page)
     return items
 
 
@@ -151,7 +155,9 @@ async def run_sync(args) -> int:
         encoding="utf-8",
     )
     print(f"Проверено файлов: {len(files)}; скачано новых/обновлённых: {changed}.")
-    if changed:
+    # Импортируем и при отсутствии новых файлов: это также восстанавливает базу,
+    # если файлы уже скачаны, а SQLite была удалена или импорт прервался.
+    if True:
         command = [
             sys.executable,
             str(Path(__file__).with_name("import_schedule.py")),
