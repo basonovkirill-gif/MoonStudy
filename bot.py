@@ -1,6 +1,8 @@
 import asyncio
 import logging
 import os
+import sys
+from pathlib import Path
 from datetime import date, timedelta
 
 import aiosqlite
@@ -14,6 +16,8 @@ load_dotenv()
 TOKEN = os.getenv("BOT_TOKEN")
 ADMIN_ID = int(os.getenv("ADMIN_ID", "0"))
 DB_PATH = os.getenv("DB_PATH", "moonstudy.db")
+SYNC_INTERVAL = max(300, int(os.getenv("SCHEDULE_SYNC_INTERVAL", "1800")))
+
 
 logging.basicConfig(level=logging.INFO)
 dp = Dispatcher()
@@ -159,12 +163,40 @@ async def save_group_from_text(message: Message):
         reply_markup=MENU,
     )
 
+async def schedule_sync_worker():
+    """Проверяет официальную папку и импортирует новые Excel-файлы каждые N секунд."""
+    script = Path(__file__).with_name("sync_schedule.py")
+    while True:
+        try:
+            process = await asyncio.create_subprocess_exec(
+                sys.executable, str(script), "--db", DB_PATH
+            )
+            code = await process.wait()
+            if code == 0:
+                logging.info("Проверка расписания завершена.")
+            else:
+                logging.error("Синхронизация расписания завершилась с кодом %s.", code)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logging.exception("Не удалось обновить расписание.")
+        await asyncio.sleep(SYNC_INTERVAL)
+
+
 async def main():
     if not TOKEN:
         raise RuntimeError("Не задан BOT_TOKEN. Создай .env по образцу .env.example.")
     await init_db()
     bot = Bot(token=TOKEN)
-    await dp.start_polling(bot)
+    sync_task = asyncio.create_task(schedule_sync_worker())
+    try:
+        await dp.start_polling(bot)
+    finally:
+        sync_task.cancel()
+        try:
+            await sync_task
+        except asyncio.CancelledError:
+            pass
 
 if __name__ == "__main__":
     asyncio.run(main())
